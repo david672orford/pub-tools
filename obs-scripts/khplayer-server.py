@@ -18,7 +18,7 @@ from typing import override
 import obspython as obs
 from werkzeug.serving import ThreadedWSGIServer
 
-from obs_wrap import ObsScript, ObsWidget
+from obs_wrap import ObsScript, ObsWidget, ObsSettings
 from app.utils.clean_logs import CleanlogWSGIRequestHandler
 from app.utils.cache_maint import scan_cache
 from app import create_app
