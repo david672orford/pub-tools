@@ -326,7 +326,7 @@ async function post_ptz_change(form_el, new_bounds, face_source_uuid) {
 			"Content-Type": "application/json"
 			},
 		body: JSON.stringify({
-			id: parseInt(form_el.id.slice(10)), /* "sceneitem" */
+			sceneitem_id: parseInt(form_el.id.slice(10)), /* "sceneitem" */
 			bounds: form_el.bounds.value,
 			new_bounds: new_bounds,
 			dimensions: form_el.dimensions.value,
