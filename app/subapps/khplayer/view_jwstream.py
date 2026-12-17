@@ -11,7 +11,7 @@ import requests
 from flask import current_app, Blueprint, render_template, request, redirect, flash
 
 from ... import turbo
-from ...utils.background import progress_callback, progress_response, run_thread, flash
+from ...utils.background import progress_callback, progress_response, run_downloader_thread, flash
 from ...jworg.jwstream import StreamRequesterContainer, parse_jwstream_share_url
 from ...utils.babel import gettext as _
 from ...utils.config import get_config, put_config
@@ -210,7 +210,7 @@ def page_jwstream_clip(token, id):
 			)
 		)
 	logger.debug("Downloading clip \"%s\" from %s to %s of \"%s\" in file %s" % (clip_title, clip_start, clip_end, event.title, media_file))
-	run_thread(lambda: download_clip(clip_title, event, media_file, clip_start, clip_end, clip_duration))
+	run_downloader_thread(lambda: download_clip(clip_title, event, media_file, clip_start, clip_end, clip_duration))
 
 	# Go back to the player page in case the user wants to make another clip.
 	return progress_response(None)

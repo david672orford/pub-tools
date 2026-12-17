@@ -90,7 +90,7 @@ class Turbo:
 		"Create a Turbo-Stream response"
 		return Response(stream, mimetype="text/vnd.turbo-stream.html")
 
-	def push(self, message, to=None):
+	def push(self, message:str, to:None|str|list[str]=None):
 		"Queue a Turbo Stream message for delivery to a client"
 		logger.debug("Push message: %s %s", to, message)
 		if to is None:

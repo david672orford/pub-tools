@@ -4,7 +4,7 @@ import logging
 
 from flask import current_app, Blueprint, render_template, request, redirect, make_response
 
-from ...utils.background import progress_callback, progress_response, flash, run_thread
+from ...utils.background import progress_callback, progress_response, flash, run_downloader_thread
 from ...utils.babel import gettext as _
 from ...utils.config import get_config, put_config
 from ...utils.media_cache import make_media_cachefile_name
@@ -83,7 +83,7 @@ def page_slides_folder_download(path):
 	client, top = get_fs_client(path)
 	assert client is not None
 	selected = set(request.form.getlist("selected"))
-	run_thread(lambda: download_slides(client, selected))
+	run_downloader_thread(lambda: download_slides(client, selected))
 	return progress_response(None)	# so page doesn't reload
 
 # Go to the configuration and get the root folder for speaker's slides

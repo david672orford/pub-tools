@@ -9,7 +9,7 @@ from . import menu
 from .blueprint import blueprint
 from ...models import db, VideoCategories, Videos
 from ...models_whoosh import video_index
-from ...utils.background import progress_callback, progress_response, run_thread
+from ...utils.background import progress_callback, progress_response, run_downloader_thread
 from ...utils.babel import gettext as _
 from .utils.scenes import load_video_url
 from .utils.controllers import meeting_loader
@@ -60,7 +60,7 @@ def page_videos_list(category_key, subcategory_key):
 @blueprint.route("/videos/download", methods=["POST"])
 def page_videos_download():
 	video = Videos.query.filter_by(id=request.form.get("id")).one()
-	run_thread(lambda: load_video_url(video.title, video.href, thumbnail_url=video.thumbnail))
+	run_downloader_thread(lambda: load_video_url(video.title, video.href, thumbnail_url=video.thumbnail))
 	return progress_response(None)
 
 # When Update button is pressed on top index page

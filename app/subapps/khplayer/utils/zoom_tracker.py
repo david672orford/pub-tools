@@ -130,7 +130,7 @@ class ZoomTracker:
 		self.gallery = self.find_gallery()
 
 		# Look for the green border which indicates who is speaking
-		self.speaker_box:SpeakerCropBox = self.find_speaker_box()
+		self.speaker_box = self.find_speaker_box()
 
 		# If someone is speaking, we know the size of a speaker box
 		# and can work out where all the boxes are.

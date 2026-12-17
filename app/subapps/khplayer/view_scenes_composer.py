@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import sys
+from threading import Thread
 from time import sleep
 from urllib.parse import unquote
 
@@ -13,7 +14,7 @@ from flask import current_app, request, render_template, redirect, Response, sen
 
 from .blueprint import blueprint
 from ...utils.babel import gettext as _
-from ...utils.background import flash, turbo
+from ...utils.background import flash, turbo, run_in_background
 from .utils.controllers import obs, ObsError
 from .utils.cameras import list_cameras
 from .utils.zoom import zoom_tracker_loaded, find_second_window
@@ -164,7 +165,7 @@ def page_scenes_composer_ptz(scene_uuid:str):
 	logger.debug("PTZ: %s", request.json)
 	return ptz(scene_uuid=scene_uuid, **request.json)
 
-def ptz(scene_uuid:str, sceneitem_id:str, bounds:str, new_bounds:bool, dimensions:str, x:int, y:int, zoom:float, face_source_uuid:str|None):
+def ptz(scene_uuid:str, sceneitem_id:int, bounds:str, new_bounds:bool, dimensions:str, x:int, y:int, zoom:float, face_source_uuid:str|None):
 	bounds_width, bounds_height, position_x, position_y = map(float, bounds.split(" "))
 	width, height = map(float, dimensions.split(" "))
 
@@ -352,10 +353,12 @@ def page_scenes_zoom_select(scene_uuid:str):
 	"""User clicked on participant image"""
 	pos = int(request.args.get("pos"))
 	get_tracker().set_speaker_index(pos)
-	sleep(0.5)
-	scene_items = []
-	for scene_item in obs.get_scene_item_list(scene_uuid=scene_uuid):
-		if scene_item["inputKind"] == "khplayer-zoom-participant":
-			scene_items.append(SceneItem(scene_item))
-	turbo.push(render_template("khplayer/scenes_composer_event_thumbnail.html", scene_items=scene_items))
+	def update_thumbnails():
+		sleep(1.0)
+		scene_items:list[SceneItem] = []
+		for scene_item in obs.get_scene_item_list(scene_uuid=scene_uuid):
+			if scene_item["inputKind"] == "khplayer-zoom-participant":
+				scene_items.append(SceneItem(scene_item))
+		turbo.push(render_template("khplayer/scenes_composer_event_thumbnail.html", scene_items=scene_items))
+	run_in_background(update_thumbnails)
 	return {"result":"OK"}

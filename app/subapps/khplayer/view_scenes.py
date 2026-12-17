@@ -6,7 +6,7 @@ import logging
 from flask import current_app, render_template, request, redirect
 
 from ...utils.background import turbo, progress_callback, progress_response, \
-	run_thread, flash, async_flash
+	run_downloader_thread, flash, async_flash
 from ...utils.babel import gettext as _
 from ...utils.media_cache import make_media_cachefile_name
 from . import menu
@@ -293,7 +293,7 @@ def add_url(url:str):
 		# We use None for scene_name so it will be taken from <title>.
 		load_webpage(None, url)
 
-	run_thread(background_loader)
+	run_downloader_thread(background_loader)
 	return progress_response(_("Loading dropped URL..."), cssclass="heading")
 
 # Called when an HTML element from a web browser is dropped onto the scene list
@@ -312,7 +312,7 @@ def page_scenes_add_html():
 					sleep(1)
 					load_meeting_media_item(pub)
 					progress_callback(_("✔ Publication has been loaded."), last_message=True, cssclass="success")
-				run_thread(background_loader)
+				run_downloader_thread(background_loader)
 				return progress_response(_("Loading dropped publication..."), cssclass="heading")
 
 			# Otherwise, chain to the bare URL handler
@@ -325,7 +325,7 @@ def page_scenes_add_html():
 		def background_loader():
 			sleep(1)
 			load_image_url(title, url)
-		run_thread(background_loader)
+		run_downloader_thread(background_loader)
 		return progress_response(_("Loading dropped image..."))
 
 	# If we get here, presume the intent was to create a text slide.

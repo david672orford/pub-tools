@@ -11,7 +11,7 @@
 	/>
 
 	{% for box in tracker.layout %}
-	<rect
+	<rect{% if loop.index0 in tracker.speaker_indexes %} class="speaker"{% endif %}
 		x="{{ box.x - tracker.gallery.x }}"
 		y="{{ box.y - tracker.gallery.y }}"
 		width="{{ box.width }}"
@@ -27,7 +27,9 @@ async function post_rect(rect) {
 		const url = new URL("zoom-select", location.href);
 		url.searchParams.set("pos", rect.dataset.pos);
 		const response = await fetch(url, { method: "POST" });
-		if (!response.ok) {
+		if (response.ok) {
+			location.reload();
+		} else {
 			console.error("Selection failed:", response.status);
 		}
 	} catch (error) {
@@ -49,11 +51,19 @@ setInterval(() => {
 		fill: transparent;
 		stroke: transparent;
 		stroke-width: 3;
+		rx: 10;
+		ry: 10;
 		cursor: pointer;
 	}
 
+    rect.speaker {
+		stroke: #23d959;	/* bright green */
+		stroke-width: 10;
+		}
+
 	rect:hover {
-		stroke: yellow;
+		fill: black;
+		fill-opacity: 0.2;
 	}
 </style>
 

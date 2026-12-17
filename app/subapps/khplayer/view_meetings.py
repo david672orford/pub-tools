@@ -6,7 +6,7 @@ from dataclasses import asdict
 import traceback
 import logging
 
-from ...utils.background import turbo, progress_callback, progress_response, run_thread, async_flash
+from ...utils.background import turbo, progress_callback, progress_response, run_downloader_thread, async_flash
 from ...models import db, Weeks, MeetingCache
 from ...cli_jworg import update_weeks
 from ...utils.babel import gettext as _
@@ -134,7 +134,7 @@ def page_meetings_download(docid):
 		index += 1
 
 	# Download in the background.
-	run_thread(lambda: load_meeting_media(request.form.get("title"), media))
+	run_downloader_thread(lambda: load_meeting_media(request.form.get("title"), media))
 
 	return progress_response(None)
 

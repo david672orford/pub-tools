@@ -6,7 +6,7 @@ from flask import current_app, request, session, render_template, redirect
 
 from . import menu
 from .blueprint import blueprint
-from ...utils.background import progress_callback, progress_response, run_thread, flash
+from ...utils.background import progress_callback, progress_response, run_downloader_thread, flash
 from ...utils.babel import gettext as _
 from .utils.controllers import meeting_loader, obs, ObsError
 from .utils.scenes import load_video_url
@@ -57,7 +57,7 @@ def page_songbook_submit():
 		video = Videos.query.filter_by(lang=meeting_loader.language, lank=lank).one()
 
 	if video:
-		run_thread(lambda: load_video_url(
+		run_downloader_thread(lambda: load_video_url(
 			video.title,
 			video.href,
 			prefix = "♫",

@@ -14,9 +14,20 @@ logger = logging.getLogger(__name__)
 
 turbo = Turbo()
 
-# Start a background downloader
+def run_in_background(func):
+	@copy_current_request_context
+	def wrapper():
+		try:
+			func()
+		except Exception as e:
+			logger.error(traceback.format_exc())
+			async_flash(_("Error: %s") % str(e))
+			progress_callback(_("Background task failed."), last_message=True)
+	Thread(target=wrapper, daemon=True).start()
+
 background_thread = None
-def run_thread(func):
+def run_downloader_thread(func):
+	"""Start a background downloader"""
 	global background_thread
 
 	if background_thread is not None and background_thread.is_alive():
@@ -29,7 +40,7 @@ def run_thread(func):
 			func()
 		except Exception as e:
 			logger.error(traceback.format_exc())
-			flash(_("Error: %s") % str(e))
+			async_flash(_("Error: %s") % str(e))
 			progress_callback(_("Background task failed."), last_message=True)
 
 	background_thread = Thread(target=wrapper, daemon=True)
@@ -49,19 +60,19 @@ def progress_callback(message, last_message=False, **kwargs):
 		logger.warning("No Turbo connection from client: %s", to)
 
 # Send an update to the web browser in response to a form submission.
-def progress_response(message, last_message=False, **kwargs):
+def progress_response(message:str|None, last_message=False, **kwargs):
 	logger.debug("Response message: %s", message)
 	if message is None:		# empty message to prevent navigation
 		return turbo.stream("")
 	return turbo.stream(format_progress_message(message, last_message=last_message, **kwargs))
 
-def format_progress_message(message, last_message=False, cssclass=None, **kwargs):
+def format_progress_message(message:str, last_message=False, cssclass=None, **kwargs):
 	message = message.format(**kwargs)
 	message = "<div%s>%s</div>%s" % (
 		f" class=\"{cssclass}\"" if cssclass is not None else "",
 		escape(message),
 		"<script>hide_progress()</script>" if last_message else "",
-		) 
+		)
 	return turbo.append(message, target="progress-message")
 
 # Version of Flask's flash() which sends the flash using Turbo,
@@ -73,7 +84,6 @@ def flash(message: str, category: str="message") -> None:
 	else:
 		flask_flash(message, category=category)
 
-def async_flash(message: str, category: str="message") -> None:
+def async_flash(message:str, category:str="message") -> None:
 	to = session["session-id"]
 	turbo.push(turbo.append('<div class="flash">%s</div>' % escape(message), target="flashes"), to=to)
-
