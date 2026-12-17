@@ -56,11 +56,11 @@
 			<img src="{{scene_item.thumbnail_url}}">
 		</div>
 		<button type="submit" class="delete" name="action" value="delete">{{_("Delete")}}</button>
-		{% if loop.index0 > 0 %}
-		<button type="submit" class="up" name="action" value="set-index:{{scene_item.index+1}}">{{_("Up")}}</button>
+		{% if (scene_item.index + 1) < scene_items|length %}
+		<button type="submit" class="up" name="action" value="set-index:{{scene_item.index+1}}">{{_("Raise")}}</button>
 		{% endif %}
 		{% if scene_item.index > 0 %}
-		<button type="submit" class="down" name="action" value="set-index:{{scene_item.index-1}}">{{_("Down")}}</button>
+		<button type="submit" class="down" name="action" value="set-index:{{scene_item.index-1}}">{{_("Lower")}}</button>
 		{% endif %}
 		{% if face_recognition_available %}
 		<button type="button" class="face" value="{{scene_item.source_uuid}}">{{_("Face")}}</button>
@@ -100,6 +100,16 @@
 </section>
 </form>
 {% endfor %}
+
+{% if tracker and tracker.gallery %}
+<section>
+	<object
+		data="zoom-gallery.svg"
+		type="image/svg+xml"
+		style="display: block; width: 100%;">
+	</object>
+</section>
+{% endif %}
 
 <script>
 if(!document.documentElement.hasAttribute("data-turbo-preview"))

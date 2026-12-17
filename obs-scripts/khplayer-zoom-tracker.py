@@ -97,7 +97,7 @@ class ObsZoomTracker(ObsScript):
 		"""Create the Zoom capture source and participant sources, if they do not exist yet"""
 
 		# Create the input which captures the main Zoom screen, or reuse the old one if it exists.
-		self.capture = WindowCapture(self.source_name)
+		capture = WindowCapture(self.source_name)
 
 		# Create the sources which will contain cropped versions of this input
 		for i in range(len(self.cropper_names)):
@@ -107,6 +107,11 @@ class ObsZoomTracker(ObsScript):
 			self.croppers.append(ZoomCropper(cropper_name))
 			# FIXME: Needed to prevent lockup when more than one needs to be created
 			sleep(.1)
+
+		# The tracker will begin running as soon as this is set, assuming it is not paused.
+		# Defering this until after the initialization of the croppers prevents a core
+		# dump which was occuring at OBS startup which we observed in version 33.0.2.
+		self.capture = capture
 
 	@override
 	def on_gui_change(self, settings:ObsSettings) -> None:
@@ -278,8 +283,9 @@ class ZoomCropper(ZoomCropperBase):
 	"""
 	def __init__(self, source_name:str):
 		self.source_name:str = source_name
-		self.prev_crop_box = None
-		# Find the named source. Create it if it does not exist.
+		self.prev_crop_box:CropBox|None|bool = None
+
+		# Find the cropper source. Create it if it does not exist.
 		self.source = obs.obs_get_source_by_name(source_name)
 		if self.source is None:
 			self.source = obs.obs_source_create("khplayer-zoom-participant", source_name, None, None)

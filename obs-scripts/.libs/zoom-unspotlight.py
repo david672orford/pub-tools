@@ -59,4 +59,7 @@ class ControlZoom:
 
 if __name__ == "__main__":
 	control_zoom = ControlZoom()
-	control_zoom.unspotlight()
+	try:
+		control_zoom.unspotlight()
+	except NoWidget as e:
+		print(f"Unspotlight failed: {e}")

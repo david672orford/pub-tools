@@ -1,5 +1,4 @@
 import json
-import sys
 from time import sleep
 from urllib.parse import urlparse, unquote
 import logging
@@ -39,7 +38,6 @@ def page_scenes():
 		preview_scene_uuid = scenes.get("currentPreviewSceneUuid"),
 		cameras = list_cameras() if request.args.get("action") == "add-scene" else None,
 		remotes = current_app.config.get("VIDEO_REMOTES"),
-		has_zoom_tracker = "khplayer-zoom-tracker" in sys.modules,
 		top = ".."
 		)
 

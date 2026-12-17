@@ -344,4 +344,3 @@ async function post_ptz_change(form_el, new_bounds, face_source_uuid) {
 	}
 
 }
-

@@ -1,43 +1,44 @@
 """Scenes Tab, Composer"""
 
-import os
-from time import sleep
-import json
-from urllib.parse import unquote
 import importlib.util
+from io import BytesIO
+import json
 import logging
+import os
+import sys
+from time import sleep
+from urllib.parse import unquote
 
-from flask import current_app, request, render_template, redirect
+from flask import current_app, request, render_template, redirect, Response, send_file
 
 from .blueprint import blueprint
 from ...utils.babel import gettext as _
-from ...utils.background import flash
+from ...utils.background import flash, turbo
 from .utils.controllers import obs, ObsError
 from .utils.cameras import list_cameras
 from .utils.zoom import zoom_tracker_loaded, find_second_window
+from .utils.zoom_tracker import ZoomTracker
 
 logger = logging.getLogger(__name__)
 
 bounds_options = (
-	(1280, 720, 0, 0),		# Fullscreen
 	(640, 720, 0, 0),		# Left half of screen
-	(640, 720, 640, 0),		# Right half of screen
-	(640, 640, 0, 40),		# Left, square
-	(640, 640, 640, 40),	# Right, square
+	#(640, 640, 0, 40),		# Left, square
 	(640, 480, 0, 120),		# Left, 4:3
-	(640, 480, 640, 120),	# Right, 4:3
 	(640, 360, 0, 180),		# Left, 16:9
-	(640, 360, 640, 180),	# Right, 16:9
-	#(240, 360, 0, 0),		# Portrait
-	#(240, 360, 1040, 360),	# Portrait
 	(320, 360, 0, 0),		# Portrait top-left
+	(1280, 720, 0, 0),		# Fullscreen
 	(320, 360, 960, 360),	# Portrait bottom-right
+	(640, 360, 640, 180),	# Right, 16:9
+	(640, 480, 640, 120),	# Right, 4:3
+	#(640, 640, 640, 40),	# Right, square
+	(640, 720, 640, 0),		# Right half of screen
 	)
 
 face_recognition_available = importlib.util.find_spec("face_recognition")
 
 class SceneItem:
-	def __init__(self, scene_item):
+	def __init__(self, scene_item:dict):
 		logger.debug("SceneItem: %s", scene_item)
 		self.id = scene_item["sceneItemId"]
 		self.index = scene_item["sceneItemIndex"]
@@ -64,9 +65,10 @@ class SceneItem:
 		self.thumbnail_url = obs.get_source_screenshot(scene_item["sourceUuid"])
 
 @blueprint.route("/scenes/composer/<scene_uuid>/")
-def page_scenes_composer(scene_uuid):
+def page_scenes_composer(scene_uuid:str):
 	scene_name = None
 	scene_items = []
+	n_zoom_participants = 0
 
 	try:
 		scene_name = obs.get_scene_name(scene_uuid)
@@ -81,6 +83,9 @@ def page_scenes_composer(scene_uuid):
 			# PTZ not appropriate for text or color sources
 			if scene_item["inputKind"] is not None and scene_item["inputKind"].split("_")[0] in ("text", "color"):
 				continue
+
+			if scene_item["inputKind"] == "khplayer-zoom-participant":
+				n_zoom_participants += 1
 
 			# In order to do pseudo-PTZ we need to first make sure each item is scaled to bounds.
 			xform = scene_item["sceneItemTransform"]
@@ -98,16 +103,17 @@ def page_scenes_composer(scene_uuid):
 	return render_template("khplayer/scenes_composer.html",
 		scene_uuid = scene_uuid,
 		scene_name = scene_name,
-		scene_items = reversed(scene_items),
+		scene_items = sorted(scene_items, key=lambda scene_item: scene_item.position_x),
 		cameras = list_cameras() if request.args.get("action") == "add-source" else None,
 		remotes = current_app.config.get("VIDEO_REMOTES"),
 		bounds_options = bounds_options,
 		face_recognition_available = face_recognition_available,
+		tracker = get_tracker() if (n_zoom_participants > 0) else None,
 		top = "../../../",
 		)
 
 @blueprint.route("/scenes/composer/<scene_uuid>/action", methods=["POST"])
-def page_scenes_composer_add_source(scene_uuid):
+def page_scenes_composer_add_source(scene_uuid:str):
 	try:
 		action = request.form.get("action", "scene").split(":",1)
 		match action[0]:
@@ -149,21 +155,21 @@ def page_scenes_composer_add_source(scene_uuid):
 	return redirect(".")
 
 @blueprint.route("/scenes/composer/<scene_uuid>/set-enabled", methods=["POST"])
-def page_scenes_composer_enabled(scene_uuid):
+def page_scenes_composer_enabled(scene_uuid:str):
 	obs.set_scene_item_enabled(scene_uuid, request.json["id"], request.json["enabled"])
 	return "OK"
 
 @blueprint.route("/scenes/composer/<scene_uuid>/ptz", methods=["POST"])
-def page_scenes_composer_ptz(scene_uuid):
+def page_scenes_composer_ptz(scene_uuid:str):
 	logger.debug("PTZ: %s", request.json)
 	return ptz(scene_uuid=scene_uuid, **request.json)
 
-def ptz(scene_uuid, id, bounds, new_bounds, dimensions, x, y, zoom, face_source_uuid):
+def ptz(scene_uuid:str, sceneitem_id:str, bounds:str, new_bounds:bool, dimensions:str, x:int, y:int, zoom:float, face_source_uuid:str|None):
 	bounds_width, bounds_height, position_x, position_y = map(float, bounds.split(" "))
 	width, height = map(float, dimensions.split(" "))
 
 	if face_source_uuid:
-		face = find_face(scene_uuid, id, face_source_uuid)
+		face = find_face(face_source_uuid)
 		if face:
 			x, y, zoom = face
 
@@ -197,7 +203,7 @@ def ptz(scene_uuid, id, bounds, new_bounds, dimensions, x, y, zoom, face_source_
 			"positionY": position_y,
 			})
 
-	obs.set_scene_item_transform(scene_uuid, id, xform)
+	obs.set_scene_item_transform(scene_uuid, sceneitem_id, xform)
 
 	return {
 		"x": x,
@@ -233,6 +239,7 @@ class Padded:
 		self.padded_width = width + self.width_padding
 		self.padded_height = height + self.height_padding
 
+#============================================================================
 # Face Detection
 # Takes a snapshot of the indicated scene, finds the face, and computes
 # and returns a bust (head-and-shoulders) view box for the speaker.
@@ -244,7 +251,9 @@ class Padded:
 #  * An alternative implementation using Batch-Face
 #  * Attempts to infer a head-and-shoulders box from the face bbox
 #  * Smooth panning and zooming of the OBS transform to the selected crop box
-def find_face(scene_uuid, id, source_uuid):
+#============================================================================
+
+def find_face(source_uuid:str):
 	frame_width = 1280
 	frame_height = 720
 	bust_forehead_allowance = 0.7
@@ -313,3 +322,40 @@ def find_face(scene_uuid, id, source_uuid):
 			)
 
 	return None
+
+#============================================================================
+# Zoom
+
+def get_tracker() -> ZoomTracker|None:
+	if not "khplayer-zoom-tracker" in sys.modules:
+		return None
+	tracker:ZoomTracker = sys.modules["khplayer-zoom-tracker"].zoom_tracker.tracker
+	assert type(tracker) is ZoomTracker
+	return tracker
+
+@blueprint.route("/scenes/composer/<scene_uuid>/zoom-gallery.svg")
+def page_scenes_zoom_gallery_svg(scene_uuid:str):
+	"""Zoom gallery screenshot with clickable speaker boxes drawn over it"""
+	svg = render_template("khplayer/scenes_composer_zoom_gallery.svg",
+		tracker = get_tracker(),
+		)
+	return Response(svg, mimetype="image/svg+xml")
+
+@blueprint.route("/scenes/composer/<scene_uuid>/zoom-gallery.png")
+def page_scenes_zoom_gallery_png(scene_uuid:str):
+	"""Screenshot of Zoom gallery"""
+	image:BytesIO = get_tracker().get_gallery_image()
+	return send_file(image, mimetype="image/jpeg")
+
+@blueprint.route("/scenes/composer/<scene_uuid>/zoom-select", methods=["POST"])
+def page_scenes_zoom_select(scene_uuid:str):
+	"""User clicked on participant image"""
+	pos = int(request.args.get("pos"))
+	get_tracker().set_speaker_index(pos)
+	sleep(0.5)
+	scene_items = []
+	for scene_item in obs.get_scene_item_list(scene_uuid=scene_uuid):
+		if scene_item["inputKind"] == "khplayer-zoom-participant":
+			scene_items.append(SceneItem(scene_item))
+	turbo.push(render_template("khplayer/scenes_composer_event_thumbnail.html", scene_items=scene_items))
+	return {"result":"OK"}

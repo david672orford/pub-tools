@@ -3,7 +3,7 @@
 	xmlns="http://www.w3.org/2000/svg">
 
 	<image
-		href="gallery.png"
+		href="zoom-gallery.png"
 		x="0"
 		y="0"
 		width="{{ tracker.gallery.width }}"
@@ -24,7 +24,7 @@
 <![CDATA[
 async function post_rect(rect) {
 	try {
-		const url = new URL("select", location.href);
+		const url = new URL("zoom-select", location.href);
 		url.searchParams.set("pos", rect.dataset.pos);
 		const response = await fetch(url, { method: "POST" });
 		if (!response.ok) {

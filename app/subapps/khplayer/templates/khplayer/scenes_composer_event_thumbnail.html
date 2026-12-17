@@ -1,0 +1,7 @@
+{% for scene_item in scene_items %}
+<turbo-stream action="update" targets="FORM#scene_item{{scene_item.id}} .thumbnail">
+	<template>
+		<img src="{{scene_item.thumbnail_url}}">
+	</template>
+</turbo-stream>
+{% endfor %}

@@ -35,7 +35,6 @@ def handle_500(error:Exception|int):
 
 from . import view_scenes
 from . import view_scenes_composer
-from . import view_scenes_zoom
 from . import view_meetings
 from . import view_jwstream
 from . import view_songbook
