@@ -61,6 +61,8 @@ class ZoomTracker:
 		self.speaker_box:SpeakerCropBox|None = None
 		self.layout:Layout = Layout()
 		self.speaker_indexes:SimpleSpeakerIndexes = SimpleSpeakerIndexes()
+		self.exclude_first_box:bool = True
+		self.auto_follow_speaker:bool = True
 
 		self.img:Image.Image
 		self.data:bytes
@@ -69,7 +71,11 @@ class ZoomTracker:
 
 	def set_exclude_first_box(self, exclude_first_box:bool):
 		"""Never treat the first box as the speaker, it is the OBS output"""
-		self.speaker_indexes.exclude_first_box = exclude_first_box
+		self.exclude_first_box = exclude_first_box
+
+	def set_auto_follow_speaker(self, auto_follow_speaker:bool):
+		"""Never treat the first box as the speaker, it is the OBS output"""
+		self.auto_follow_speaker = auto_follow_speaker
 
 	def set_speaker_index(self, index:int) -> None:
 		"""Force the current speaker"""
@@ -136,7 +142,10 @@ class ZoomTracker:
 		# and can work out where all the boxes are.
 		if self.speaker_box is not None:
 			self.layout = self.infer_layout(self.speaker_box)
-			self.speaker_indexes.set_speaker_index(self.layout.speaker_index)
+			i = self.layout.speaker_index
+			assert i is not None
+			if self.auto_follow_speaker and (i > 0 or not self.exclude_first_box):
+				self.speaker_indexes.set_speaker_index(i)
 		else:
 			self.layout = Layout()
 
@@ -409,17 +418,12 @@ class SimpleSpeakerIndexes(list[None|int]):
 		super().__init__()
 		self.extend((None, None, None))
 		self.speaker_switch_count:int = 0
-		self.exclude_first_box:bool = True
 
 	def reset_speakers(self):
 		for i in range(len(self)):
 			self[i] = None
 
 	def set_speaker_index(self, speaker_index:int|None):
-
-		# First box is generally the one showing OBS output
-		if speaker_index == 0 and self.exclude_first_box:
-			return
 
 		# No change
 		if speaker_index == self[0]:

@@ -88,6 +88,7 @@ class ObsZoomTracker(ObsScript):
 				options=lambda: self.capture.get_window_options(),
 				),
 			ObsWidget("bool", "paused", "Pause Tracking", default_value=False),
+			ObsWidget("bool", "auto_follow_speaker", "Auto Follow Speaker", default_value=True),
 			ObsWidget("bool", "exclude_first_box", "Exclude First Box", default_value=True),
 			ObsWidget("bool", "debug", "Debug", default_value=False),
 			]
@@ -122,6 +123,7 @@ class ObsZoomTracker(ObsScript):
 			self.capture.set_window(settings.capture_window)
 		self.paused = settings.paused
 		self.tracker.set_exclude_first_box(settings.exclude_first_box)
+		self.tracker.set_auto_follow_speaker(settings.auto_follow_speaker)
 		self.debug = settings.debug
 		self.tracker.debug = settings.debug
 
