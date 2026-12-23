@@ -11,7 +11,11 @@
 	/>
 
 	{% for box in tracker.layout %}
-	<rect{% if loop.index0 in tracker.speaker_indexes %} class="speaker"{% endif %}
+	<rect{% if loop.index0 == tracker.speaker_indexes[0] %}
+			class="speaker"
+			{% elif loop.index0 in tracker.speaker_indexes %}
+			class="prev-speaker"
+			{% endif %}
 		x="{{ box.x - tracker.gallery.x }}"
 		y="{{ box.y - tracker.gallery.y }}"
 		width="{{ box.width }}"
@@ -57,7 +61,12 @@ setInterval(() => {
 	}
 
     rect.speaker {
-		stroke: #23d959;	/* bright green */
+		stroke: #0080ff;	/* blue */
+		stroke-width: 10;
+		}
+
+    rect.prev-speaker {
+		stroke: #ffff00;	/* yellow */
 		stroke-width: 10;
 		}
 

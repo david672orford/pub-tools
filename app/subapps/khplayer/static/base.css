@@ -636,3 +636,9 @@ MAIN {
 .bounds BUTTON svg rect.bounds {
 	fill: #8080c0;
 	}
+
+.zoom-container {
+	max-height: 400px;
+	display: flex;
+	}
+
