@@ -617,13 +617,17 @@ MAIN {
 	width: 5em;
 	}
 
+.bounds {
+	display: flex;
+	}
 .bounds BUTTON {
-	padding: 5px;
+	border: none;
+	padding: 0;
 	}
 .bounds BUTTON svg {
 	display: block;
-	width: 64px;
-	height: 36px;
+	width: 100%;
+	height: auto;
 	pointer-events: none;
 	}
 .bounds BUTTON svg rect {
